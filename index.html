@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Амплитудный детектор — интерактивный прототип</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="header">
+    <div class="header-text">
+      <h1>Амплитудный детектор на диоде VD</h1>
+      <p class="subtitle">Входной АМ-сигнал → диод VD1 → RC-фильтр → восстановленный сигнал</p>
+    </div>
+    <button id="themeToggle" class="theme-btn" type="button">🌙 Тёмная тема</button>
+  </header>
+
+  <main class="layout">
+    <aside class="controls">
+      <h2>ПАРАМЕТРЫ</h2>
+
+      <label class="ctrl">
+        <span class="ctrl-head">
+          <span>Частота модуляции F</span>
+          <span class="unit-toggle" data-target="fm">
+            <button type="button" class="unit-btn" data-unit="hz">Гц</button>
+            <button type="button" class="unit-btn active" data-unit="khz">кГц</button>
+          </span>
+        </span>
+        <div class="ctrl-row">
+          <input type="range" id="fm" min="0.1" max="50" value="8.3" step="0.1">
+          <output id="fmOut">8.3 кГц</output>
+        </div>
+      </label>
+
+      <label class="ctrl">
+        <span class="ctrl-head">
+          <span>Несущая f₀</span>
+          <span class="unit-toggle" data-target="fc">
+            <button type="button" class="unit-btn" data-unit="hz">Гц</button>
+            <button type="button" class="unit-btn active" data-unit="khz">кГц</button>
+          </span>
+        </span>
+        <div class="ctrl-row">
+          <input type="range" id="fc" min="1" max="500" value="100" step="1">
+          <output id="fcOut">100 кГц</output>
+        </div>
+      </label>
+
+      <label class="ctrl">
+        <span>Глубина модуляции m</span>
+        <div class="ctrl-row">
+          <input type="range" id="am" min="0.1" max="1" value="0.60" step="0.05">
+          <output id="amOut">0.60</output>
+        </div>
+      </label>
+
+      <label class="ctrl">
+        <span>Сопротивление R1</span>
+        <div class="ctrl-row">
+          <input type="range" id="r" min="1" max="50" value="10" step="1">
+          <output id="rOut">10 кОм</output>
+        </div>
+      </label>
+
+      <label class="ctrl">
+        <span class="ctrl-head">
+          <span>Ёмкость C1</span>
+          <span class="unit-toggle" data-target="c">
+            <button type="button" class="unit-btn active" data-unit="nf">нФ</button>
+            <button type="button" class="unit-btn" data-unit="uf">мкФ</button>
+          </span>
+        </span>
+        <div class="ctrl-row">
+          <input type="range" id="c" min="0.1" max="100" value="1.0" step="0.1">
+          <output id="cOut">1.0 нФ</output>
+        </div>
+      </label>
+
+      <label class="ctrl">
+        <span>Скорость прокрутки</span>
+        <div class="ctrl-row">
+          <input type="range" id="speed" min="0" max="3" value="0.5" step="0.05">
+          <output id="speedOut">0.5×</output>
+        </div>
+      </label>
+
+      <div class="note" id="noteBox">
+        Постоянная времени RC = 10.0 мкс. Должна быть между 1/f₀ и 1/F.
+      </div>
+
+      <div class="note zoom-help">
+        <b>Масштаб диаграмм:</b> тяните за правую или нижнюю колонку-шкалу, либо колесо / щипок пальцами.<br>
+        <b>Shift + колесо</b> — по горизонтали, <b>Alt + колесо</b> — по вертикали.<br>
+        <b>Двойной клик</b> — сбросить масштаб.
+      </div>
+    </aside>
+
+    <section class="content">
+      <div class="card">
+        <h2>СХЕМА И ГРАФИКИ</h2>
+        <div id="schematic"></div>
+      </div>
+
+      <section class="card osc-card">
+        <h2>ОСЦИЛЛОГРАФ · u(t)</h2>
+
+        <div class="osc-top">
+          <div class="osc-tabs">
+            <button class="osc-tab active" id="oscModeTime" data-mode="time">По времени</button>
+            <button class="osc-tab" id="oscModeLevel" data-mode="level">По уровню</button>
+          </div>
+          <div class="osc-top-actions">
+            <button class="osc-btn" id="oscPause">⏸ Пауза</button>
+            <button class="osc-btn" id="oscZoomReset" title="Сбросить масштаб графика">⤢ Сброс масштаба</button>
+          </div>
+        </div>
+
+        <div class="osc-canvas-wrap">
+          <canvas id="plotOut" width="900" height="230"></canvas>
+        </div>
+
+        <div class="osc-bottom">
+          <div class="osc-grid">
+            <div class="osc-cell">
+              <span class="osc-lbl" id="measLbl1">Δt (между метками)</span>
+              <span class="osc-val" id="measVal1">—</span>
+            </div>
+            <div class="osc-cell">
+              <span class="osc-lbl" id="measLbl2">Частота f</span>
+              <span class="osc-val" id="measVal2">—</span>
+            </div>
+            <div class="osc-cell">
+              <span class="osc-lbl" id="measLbl3">ΔU (по вертикали)</span>
+              <span class="osc-val" id="measVal3">—</span>
+            </div>
+          </div>
+
+          <div class="osc-actions">
+            <button class="osc-btn" id="oscReset">↺ Сбросить метки</button>
+          </div>
+        </div>
+
+        <p class="osc-hint" id="oscHint">
+          Режим «По времени»: кликните по графику, чтобы поставить метки M1 и M2.
+          Масштаб: тяните за правую/нижнюю колонку или колесо мыши.
+        </p>
+      </section>
+
+      <section class="spectra-section">
+        <h2>СПЕКТРЫ СИГНАЛОВ</h2>
+        <div class="spectra-grid">
+          <div class="spectrum-card">
+            <h3>1. S(t) — несущая и боковые</h3>
+            <svg id="spec1" viewBox="0 0 760 300" preserveAspectRatio="xMidYMid meet"></svg>
+          </div>
+          <div class="spectrum-card">
+            <h3>2. Uд(t) — после диода (DC + F + f₀±F + 2f₀±F)</h3>
+            <svg id="spec2" viewBox="0 0 760 300" preserveAspectRatio="xMidYMid meet"></svg>
+          </div>
+          <div class="spectrum-card">
+            <h3>3. Uфнч(t) — огибающая на C1‖R1 (DC + F)</h3>
+            <svg id="spec3" viewBox="0 0 760 300" preserveAspectRatio="xMidYMid meet"></svg>
+          </div>
+          <div class="spectrum-card">
+            <h3>4. u(t) — после C2 (только F)</h3>
+            <svg id="spec4" viewBox="0 0 760 300" preserveAspectRatio="xMidYMid meet"></svg>
+          </div>
+        </div>
+        <p class="spectra-caption">
+          Все спектры показаны в едином масштабе. Частоты автоматически в Гц или кГц.
+        </p>
+
+        <div class="spec-legend">
+          <h3>Обозначения и расшифровка спектров</h3>
+          <div class="spec-legend-grid">
+            <div class="spec-legend-col">
+              <h4>Буквенные обозначения</h4>
+              <ul>
+                <li><b>S<sub>AM</sub>(t)</b> — входной амплитудно-модулированный сигнал.</li>
+                <li><b>U<sub>д</sub>(t)</b> — сигнал после диода VD1 (полуволны и продукты нелинейности).</li>
+                <li><b>U<sub>фнч</sub>(t)</b> — сигнал после RC-фильтра C1‖R1 (огибающая с постоянной составляющей).</li>
+                <li><b>u(t)</b> — выходной сигнал после разделительного C2 (переменная огибающая).</li>
+                <li><b>Um<sub>k</sub></b> — амплитуда k-й спектральной составляющей (ось Y).</li>
+                <li><b>f</b> — частота составляющей (ось X).</li>
+              </ul>
+            </div>
+            <div class="spec-legend-col">
+              <h4>Частоты и составляющие</h4>
+              <ul>
+                <li><b>f₀ (ω₀)</b> — частота несущей.</li>
+                <li><b>F (Ω)</b> — частота модулирующего (полезного) сигнала.</li>
+                <li><b>DC (0 Гц)</b> — постоянная составляющая.</li>
+                <li><b>f₀ − F, f₀ + F</b> — нижняя и верхняя боковые составляющие АМ-сигнала.</li>
+                <li><b>2f₀, 2f₀ ± F</b> — вторая гармоника несущей и её боковые.</li>
+                <li><b>F</b> в выходном спектре — восстановленный полезный сигнал.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        
+      </section>
+    </section>
+  </main>
+
+  <script src="js/signal.js"></script>
+  <script src="js/plot.js"></script>
+  <script src="js/schematic.js"></script>
+  <script src="js/spectra.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
